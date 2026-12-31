@@ -1,0 +1,40 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the API
+        uses: actions/checkout@v4
+        with:
+          repository: asafyace/Todo_BE
+          ref: repair-2026
+          path: api
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Start the API
+        run: |
+          dotnet run --project api/src > api.log 2>&1 &
+          for i in $(seq 60); do curl -sf http://localhost:5000/api/todo && exit 0; sleep 1; done
+          cat api.log; exit 1
+      - run: npm run e2e
+        env:
+          PICTURES: 1
+      - name: Show the pictures
+        run: for f in shots/*.jpg; do echo "PICTURE $f"; base64 -w 4000 "$f"; done; echo PICTURES END

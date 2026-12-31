@@ -1,36 +1,18 @@
-<template>
-  <div>
-    <form @submit="addTodo">
-      <input type="text" v-model="title" name="title" />
-      <button type="submit">Add</button>
-    </form>
-  </div>
-</template>
-<script>
-import uuid from "uuid";
-export default {
-  name: "AddTodo",
-  data() {
-    return {
-      title: "",
-      idCount: 1,
-    };
-  },
-  methods: {
-    addTodo(e) {
-      console.log("This is add in AddTodo.vue");
-      e.preventDefault();
-      const newTodoObj = {
-        id: this.idCount,
-        title: this.title,
-        completed: false,
-      };
-      this.$emit("add-todo", newTodoObj);
-      this.title = "";
-      this.idCount++;
-    },
-  },
-};
+<script setup>
+import { ref } from 'vue';
+
+const props = defineProps({ add: { type: Function, required: true } });
+const title = ref('');
+
+async function submit() {
+  const words = title.value.trim();
+  if (words && await props.add(words)) title.value = '';
+}
 </script>
-<style scoped>
-</style>
+
+<template>
+  <form @submit.prevent="submit">
+    <input v-model="title" aria-label="New task" placeholder="What needs to be done?" maxlength="200">
+    <button type="submit">Add</button>
+  </form>
+</template>

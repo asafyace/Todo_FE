@@ -1,77 +1,42 @@
-<template>
-  <div v-bind:class="{ completed: todo.completed }">
-    <p class="task" v-on:click="markComplete">{{ todo.title }}</p>
-    <button class="complete" @click="$emit('delete-todo', todo.id)">
-      Delete
-    </button>
-    <button class="Edit" @click="$emit('edit-todo', todo.id)">Edit Task</button>
-  </div>
-</template>
-<script>
-export default {
-  name: "Todo",
-  props: ["todo"],
-  methods: {
-    markComplete() {
-      this.todo.completed = !this.todo.completed;
-      console.log("This is mark Complete in Todo.vue");
-      var axios = require("axios");
-      var data = "";
-      var status = "";
-      var idres = "";
-      var id = this.todo.id;
-      var config = {
-        method: "get",
-        url: "https://localhost:5001/api/Todo/" + id,
-        withCredentials: false,
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-        },
-      };
-      console.log(config);
-      axios(config)
-        .then(function (response) {
-          console.log(JSON.stringify(response.data));
-          status = response.data.completed;
-          idres = response.data.id;
-          if (status) {
-            response.data.completed = false;
-            data = JSON.stringify(response.data);
-          } else {
-            response.data.completed = true;
-            data = JSON.stringify(response.data);
-          }
-          var url = "https://localhost:5001/api/Todo?id=" + idres;
-          var config = {
-            method: "put",
-            url: url,
-            headers: {
-              "Content-Type": "application/json",
-            },
-            data: data,
-          };
+<script setup>
+import { nextTick, ref } from 'vue';
 
-          axios(config)
-            .then(function (response) {
-              console.log(JSON.stringify(response.data));
-            })
-            .catch(function (error) {
-              console.log(error);
-            });
-        })
-        .catch(function (error) {
-          console.log(error);
-        });
-    },
-  },
-};
+const props = defineProps({ todo: { type: Object, required: true }, change: { type: Function, required: true } });
+defineEmits(['remove']);
+
+const editing = ref(false);
+const title = ref('');
+const field = ref(null);
+
+async function edit() {
+  title.value = props.todo.title;
+  editing.value = true;
+  await nextTick();
+  field.value.focus();
+}
+
+async function save() {
+  const words = title.value.trim();
+  if (words && await props.change({ ...props.todo, title: words })) editing.value = false;
+}
 </script>
-<style scoped>
-.completed {
-  text-decoration: line-through;
-}
-.completed:hover {
-  cursor: pointer;
-}
-</style>
+
+<template>
+  <li>
+    <form v-if="editing" @submit.prevent="save" @keydown.esc="editing = false">
+      <input ref="field" v-model="title" aria-label="Task" maxlength="200">
+      <button type="submit">Save</button>
+    </form>
+    <template v-else>
+      <label :class="{ done: todo.completed }">
+        <input
+          type="checkbox" :checked="todo.completed"
+          @click.prevent="change({ ...todo, completed: !todo.completed })"
+        >
+        {{ todo.title }}
+      </label>
+      <button type="button" :aria-label="`Edit ${todo.title}`" @click="edit">Edit</button>
+      <button type="button" :aria-label="`Delete ${todo.title}`" @click="$emit('remove')">Delete</button>
+    </template>
+  </li>
+</template>

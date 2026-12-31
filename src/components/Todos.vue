@@ -1,27 +1,12 @@
-<template>
-  <div>
-    <h2>My To Do List</h2>
-    <ul>
-      <li v-bind:key="todo.id" v-for="todo in todos">
-        <Todo
-          v-bind:todo="todo"
-          v-on:delete-todo="$emit('delete-todo', todo.id)"
-          v-on:edit-todo="$emit('edit-todo', todo.id)"
-        />
-      </li>
-    </ul>
-  </div>
-</template>
-<script>
-import Todo from "./Todo";
-export default {
-  name: "Todos",
-  components: {
-    Todo,
-  },
-  props: ["todos"],
-  methods: {},
-};
+<script setup>
+import Todo from './Todo.vue';
+
+defineProps({ todos: { type: Array, required: true }, change: { type: Function, required: true } });
+defineEmits(['remove']);
 </script>
-<style scoped>
-</style>
+
+<template>
+  <ul>
+    <Todo v-for="todo in todos" :key="todo.id" :todo="todo" :change="change" @remove="$emit('remove', todo.id)" />
+  </ul>
+</template>
